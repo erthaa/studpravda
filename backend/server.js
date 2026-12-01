@@ -248,24 +248,132 @@ app.get('/api/get-reviews', optionalAuth, (req, res) => {
         res.json(result);
     });
 });
+
+app.post('/api/reviews', authenticateToken, (req, res) => {
+    const userId = req.user.id;
+    const teacherId = Number(req.body.teacher_id);
+    const text = typeof req.body.text === 'string' ? req.body.text.trim() : '';
+
+    if (!Number.isInteger(teacherId) || teacherId <= 0) {
+        return res.status(400).json({ message: 'Выберите преподавателя' });
+    }
+    if (!text) {
+        return res.status(400).json({ message: 'Напишите текст ревью' });
+    }
+    if (text.length > 5000) {
+        return res.status(400).json({ message: 'Текст ревью слишком длинный' });
+    }
+
+    db.query('SELECT id FROM teachers WHERE id = ? LIMIT 1', [teacherId], (err, teachers) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ message: 'Ошибка сервера' });
+        }
+        if (teachers.length === 0) {
+            return res.status(404).json({ message: 'Преподаватель не найден' });
+        }
+
+        const query = 'INSERT INTO reviews (user_id, teacher_id, text) VALUES (?, ?, ?)';
+
+        db.query(query, [userId, teacherId, text], (err, result) => {
+            if (err) {
+                console.error(err);
+                return res.status(500).json({ message: 'Ошибка сервера' });
+            }
+            res.status(201).json({ id: result.insertId });
+        });
+    });
+});
+const requireAdmin = (req, res, next) => {
+    db.query('SELECT role FROM users WHERE id = ? LIMIT 1', [req.user.id], (err, result) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ message: 'Ошибка сервера' });
+        }
+        if (result.length === 0 || result[0].role !== 'admin') {
+            return res.status(403).json({ message: 'Недостаточно прав' });
+        }
+        next();
+    });
+};
+
+app.put('/api/reviews/:id', authenticateToken, requireAdmin, (req, res) => {
+    const reviewId = Number(req.params.id);
+    const text = typeof req.body.text === 'string' ? req.body.text.trim() : '';
+
+    if (!Number.isInteger(reviewId) || reviewId <= 0) {
+        return res.status(400).json({ message: 'Некорректный id ревью' });
+    }
+    if (!text) {
+        return res.status(400).json({ message: 'Напишите текст ревью' });
+    }
+    if (text.length > 5000) {
+        return res.status(400).json({ message: 'Текст ревью слишком длинный' });
+    }
+
+    db.query('UPDATE reviews SET text = ? WHERE id = ?', [text, reviewId], (err, result) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ message: 'Ошибка сервера' });
+        }
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: 'Ревью не найдено' });
+        }
+        res.json({ message: 'Ревью обновлено' });
+    });
+});
+
+app.delete('/api/reviews/:id', authenticateToken, requireAdmin, (req, res) => {
+    const reviewId = Number(req.params.id);
+
+    if (!Number.isInteger(reviewId) || reviewId <= 0) {
+        return res.status(400).json({ message: 'Некорректный id ревью' });
+    }
+
+    // Сначала удаляем голоса, затем само ревью
+    db.query('DELETE FROM votes WHERE review_id = ?', [reviewId], (err) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ message: 'Ошибка сервера' });
+        }
+
+        db.query('DELETE FROM reviews WHERE id = ?', [reviewId], (err, result) => {
+            if (err) {
+                console.error(err);
+                return res.status(500).json({ message: 'Ошибка сервера' });
+            }
+            if (result.affectedRows === 0) {
+                return res.status(404).json({ message: 'Ревью не найдено' });
+            }
+            res.json({ message: 'Ревью удалено' });
+        });
+    });
+});
 app.get('/api/get-teachers', authenticateToken, (req, res) => {
     const query = `
         SELECT
             t.*,
-            COALESCE(v.rating, 0) AS rating
+            (
+                SELECT COUNT(*) FROM reviews
+                WHERE teacher_id = t.id
+            ) AS reviews_count,
+            COALESCE(s.upvotes, 0) AS upvotes,
+            COALESCE(s.downvotes, 0) AS downvotes,
+            CASE
+                WHEN COALESCE(s.upvotes, 0) + COALESCE(s.downvotes, 0) = 0 THEN NULL
+                ELSE ROUND(s.upvotes / (s.upvotes + s.downvotes) * 5, 1)
+            END AS score
         FROM teachers t
         LEFT JOIN (
             SELECT
                 r.teacher_id,
-                CAST(SUM(CASE
-                    WHEN v.type = 'upvote' THEN 1
-                    WHEN v.type = 'downvote' THEN -1
-                    ELSE 0
-                END) AS SIGNED) AS rating
+                CAST(SUM(v.type = 'upvote') AS SIGNED) AS upvotes,
+                CAST(SUM(v.type = 'downvote') AS SIGNED) AS downvotes
             FROM reviews r
             JOIN votes v ON v.review_id = r.id
             GROUP BY r.teacher_id
-        ) v ON v.teacher_id = t.id`;
+        ) s ON s.teacher_id = t.id
+        ORDER BY (score IS NULL), score DESC, t.name ASC`;
 
     db.query(query, (err, result) => {
         if (err) {
@@ -273,6 +381,54 @@ app.get('/api/get-teachers', authenticateToken, (req, res) => {
             return res.status(500).json({ message: 'Ошибка сервера' });
         }
         res.json(result);
+    });
+});
+app.get('/api/get-review-by-id', optionalAuth, (req, res) => {
+    const currentUserId = req.user?.id ?? null;
+    const reviewId = Number(req.query.review_id);
+
+    if (!Number.isInteger(reviewId) || reviewId <= 0) {
+        return res.status(400).json({ message: 'Некорректный id ревью' });
+    }
+
+    const query = `
+        SELECT
+            r.*,
+            t.name AS teacher_name,
+            u.login AS user_login,
+            COALESCE(v.rating, 0) AS rating,
+            (
+                SELECT type FROM votes
+                WHERE review_id = r.id AND user_id = ?
+                LIMIT 1
+            ) AS vote,
+            DATE_FORMAT(r.created_at, '%d.%m.%Y %H:%i') AS formatted_created_at
+        FROM reviews r
+        LEFT JOIN teachers t ON t.id = r.teacher_id
+        LEFT JOIN users u ON u.id = r.user_id
+        LEFT JOIN (
+            SELECT
+                review_id,
+                CAST(SUM(CASE
+                    WHEN type = 'upvote' THEN 1
+                    WHEN type = 'downvote' THEN -1
+                    ELSE 0
+                END) AS SIGNED) AS rating
+            FROM votes
+            GROUP BY review_id
+        ) v ON v.review_id = r.id
+        WHERE r.id = ?
+        LIMIT 1`;
+
+    db.query(query, [currentUserId, reviewId], (err, result) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ message: 'Ошибка сервера' });
+        }
+        if (result.length === 0) {
+            return res.status(404).json({ message: 'Ревью не найдено' });
+        }
+        res.json(result[0]);
     });
 });
 
@@ -443,6 +599,203 @@ app.put('/api/change-fields', (req, res) => {
                 }
             );
         }
+    });
+});
+
+app.get('/api/get-comments', (req, res) => {
+    const reviewId = Number(req.query.review_id);
+
+    if (!Number.isInteger(reviewId) || reviewId <= 0) {
+        return res.status(400).json({ message: 'Некорректный id ревью' });
+    }
+
+    const query = `
+        SELECT
+            c.id,
+            c.text,
+            c.user_id,
+            u.login AS user_login,
+            DATE_FORMAT(c.created_at, '%d.%m.%Y %H:%i') AS formatted_created_at
+        FROM comments c
+        LEFT JOIN users u ON u.id = c.user_id
+        WHERE c.review_id = ?
+        ORDER BY c.created_at ASC`;
+
+    db.query(query, [reviewId], (err, result) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ message: 'Ошибка сервера' });
+        }
+        res.json(result);
+    });
+});
+
+app.post('/api/comments', authenticateToken, (req, res) => {
+    const userId = req.user.id;
+    const reviewId = Number(req.body.review_id);
+    const text = typeof req.body.text === 'string' ? req.body.text.trim() : '';
+
+    if (!Number.isInteger(reviewId) || reviewId <= 0) {
+        return res.status(400).json({ message: 'Некорректный id ревью' });
+    }
+    if (!text) {
+        return res.status(400).json({ message: 'Напишите текст комментария' });
+    }
+    if (text.length > 1000) {
+        return res.status(400).json({ message: 'Комментарий слишком длинный' });
+    }
+
+    db.query('SELECT id FROM reviews WHERE id = ? LIMIT 1', [reviewId], (err, reviews) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ message: 'Ошибка сервера' });
+        }
+        if (reviews.length === 0) {
+            return res.status(404).json({ message: 'Ревью не найдено' });
+        }
+
+        const query = 'INSERT INTO comments (review_id, user_id, text) VALUES (?, ?, ?)';
+
+        db.query(query, [reviewId, userId, text], (err, result) => {
+            if (err) {
+                console.error(err);
+                return res.status(500).json({ message: 'Ошибка сервера' });
+            }
+            res.status(201).json({ id: result.insertId });
+        });
+    });
+});
+
+app.post('/api/teachers', authenticateToken, (req, res) => {
+    const name = typeof req.body.name === 'string' ? req.body.name.trim().replace(/\s+/g, ' ') : '';
+
+    if (!name) {
+        return res.status(400).json({ message: 'Введите ФИО преподавателя' });
+    }
+    if (name.length > 255) {
+        return res.status(400).json({ message: 'Имя слишком длинное' });
+    }
+
+    db.query('INSERT INTO teachers (name) VALUES (?)', [name], (err, result) => {
+        if (err) {
+            if (err.code === 'ER_DUP_ENTRY') {
+                return res.status(409).json({ message: 'Такой преподаватель уже есть' });
+            }
+            console.error(err);
+            return res.status(500).json({ message: 'Ошибка сервера' });
+        }
+        res.status(201).json({ id: result.insertId });
+    });
+});
+
+app.delete('/api/comments/:id', authenticateToken, requireAdmin, (req, res) => {
+    const commentId = Number(req.params.id);
+
+    if (!Number.isInteger(commentId) || commentId <= 0) {
+        return res.status(400).json({ message: 'Некорректный id комментария' });
+    }
+
+    db.query('DELETE FROM comments WHERE id = ?', [commentId], (err, result) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ message: 'Ошибка сервера' });
+        }
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: 'Комментарий не найден' });
+        }
+        res.json({ message: 'Комментарий удалён' });
+    });
+});
+
+app.get('/api/get-teacher-by-id', (req, res) => {
+    const teacherId = Number(req.query.teacher_id);
+
+    if (!Number.isInteger(teacherId) || teacherId <= 0) {
+        return res.status(400).json({ message: 'Некорректный id преподавателя' });
+    }
+
+    const query = `
+        SELECT
+            t.id,
+            t.name,
+            (
+                SELECT COUNT(*) FROM reviews
+                WHERE teacher_id = t.id
+            ) AS reviews_count,
+            COALESCE(s.upvotes, 0) AS upvotes,
+            COALESCE(s.downvotes, 0) AS downvotes,
+            CASE
+                WHEN COALESCE(s.upvotes, 0) + COALESCE(s.downvotes, 0) = 0 THEN NULL
+                ELSE ROUND(s.upvotes / (s.upvotes + s.downvotes) * 5, 1)
+            END AS score
+        FROM teachers t
+        LEFT JOIN (
+            SELECT
+                r.teacher_id,
+                CAST(SUM(v.type = 'upvote') AS SIGNED) AS upvotes,
+                CAST(SUM(v.type = 'downvote') AS SIGNED) AS downvotes
+            FROM votes v
+            JOIN reviews r ON r.id = v.review_id
+            GROUP BY r.teacher_id
+        ) s ON s.teacher_id = t.id
+        WHERE t.id = ?
+        LIMIT 1`;
+
+    db.query(query, [teacherId], (err, result) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ message: 'Ошибка сервера' });
+        }
+        if (result.length === 0) {
+            return res.status(404).json({ message: 'Преподаватель не найден' });
+        }
+        res.json(result[0]);
+    });
+});
+
+app.get('/api/get-reviews-by-teacher', optionalAuth, (req, res) => {
+    const currentUserId = req.user?.id ?? null;
+    const teacherId = Number(req.query.teacher_id);
+
+    if (!Number.isInteger(teacherId) || teacherId <= 0) {
+        return res.status(400).json({ message: 'Некорректный id преподавателя' });
+    }
+
+    const query = `
+        SELECT
+            r.*,
+            t.name AS teacher_name,
+            u.login AS user_login,
+            COALESCE(v.rating, 0) AS rating,
+            (
+                SELECT type FROM votes
+                WHERE review_id = r.id AND user_id = ?
+                LIMIT 1
+            ) AS vote,
+            DATE_FORMAT(r.created_at, '%d.%m.%Y %H:%i') AS formatted_created_at
+        FROM reviews r
+        LEFT JOIN teachers t ON t.id = r.teacher_id
+        LEFT JOIN users u ON u.id = r.user_id
+        LEFT JOIN (
+            SELECT
+                review_id,
+                CAST(SUM(CASE
+                    WHEN type = 'upvote' THEN 1
+                    WHEN type = 'downvote' THEN -1
+                    ELSE 0
+                END) AS SIGNED) AS rating
+            FROM votes
+            GROUP BY review_id
+        ) v ON v.review_id = r.id
+        WHERE r.teacher_id = ?
+        ORDER BY r.created_at DESC`;
+
+    db.query(query, [currentUserId, teacherId], (err, result) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ message: 'Ошибка сервера' });
+        }
+        res.json(result);
     });
 });
 

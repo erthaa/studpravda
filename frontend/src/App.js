@@ -15,6 +15,10 @@ import Users from './Pages/Users';
 import Teachers from './Pages/Teachers';
 import Fields from './Pages/Fields'
 import NotFound from './Pages/NotFound';
+import AddNewReview from './Pages/AddNewReview';
+import ReviewPage from './Pages/ReviewPage';
+import AddNewTeacher from './Pages/AddNewTeacher';
+import TeacherPage from './Pages/TeacherPage';
 
 import Login from './Pages/Login';
 import Registration from './Pages/Registration';
@@ -33,11 +37,14 @@ function App() {
                 <HFWrapper>
                 <Routes>
                 <Route path="/" element={<Index />} />
-                <Route path="/add-new-review" element={<PrivateRoute><Account /></PrivateRoute>} />
+                <Route path="/review/:id" element={<PrivateRoute><ReviewPage /></PrivateRoute>} />
+                <Route path="/add-new-review" element={<PrivateRoute><AddNewReview /></PrivateRoute>} />
                 <Route path="/account" element={<PrivateRoute><Account /></PrivateRoute>} />
                 <Route path="/account/:id" element={<PrivateRoute><Account /></PrivateRoute>} />
                 <Route path="/users" element={<PrivateRoute><Users /></PrivateRoute>} />
                 <Route path="/teachers" element={<PrivateRoute><Teachers /></PrivateRoute>} />
+                <Route path="/teacher/:id" element={<PrivateRoute><TeacherPage /></PrivateRoute>} />
+                <Route path="/add-new-teacher" element={<PrivateRoute><AddNewTeacher /></PrivateRoute>} />
                 <Route path="/fields" element={<PrivateRoute><Fields /></PrivateRoute>} />
                 <Route path="/auth/login" element={<PublicRoute><Login /></PublicRoute>} />
                 <Route path="/auth/registration" element={<PublicRoute><Registration /></PublicRoute>} />

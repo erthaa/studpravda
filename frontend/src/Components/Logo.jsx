@@ -13,7 +13,7 @@ const Logo = ({ to, position }) => {
   return (
     <Link className={logoStyles} to={to}>
         {!isLoaded && (<div className={styles.loadingPlaceholder} />)}
-        <img src='/img/logo/logo-main-200px-black.png' alt='Студправда' className={styles.logo} style={{display: isLoaded ? 'block' : 'none'}} onLoad={() => {setIsLoaded(true)}} />
+        <img src='/img/logo/logo-main.png' alt='Студправда' className={styles.logo} style={{display: isLoaded ? 'block' : 'none'}} onLoad={() => {setIsLoaded(true)}} />
     </Link>
   )
 }

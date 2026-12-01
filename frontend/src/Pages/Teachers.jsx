@@ -58,12 +58,12 @@ const Teachers = () => {
 
             <div className='horizontalContainer'>
                 <h3>Преподаватели</h3>
-                <button
-                    type='button'
+                <a
+                    href='/add-new-teacher'
                     className='button'
                 >
                     Добавить
-                </button>
+                </a>
             </div>
             {loading ? <Loading />
             : warning ? <div className='line'><a>{warning}</a></div>
@@ -71,17 +71,20 @@ const Teachers = () => {
             <>
             <div className='line header'>
                 <a style={{width: '40%'}}>{'Имя'}</a>
-                <a style={{width: '40%'}}>{'Общий рейтинг на основе ревью'}</a>
-                <a style={{width: '20%', display: 'flex', flexDirection: 'column'}}>
-                    {'Действия'}
-                </a>
+                <a style={{width: '60%'}}>{'Общий рейтинг на основе ревью'}</a>
             </div>
             {users.map((user) => (
-                <div className='line'>
-                    <a className='textButton' style={{width: '40%'}} onClick={() => navigate(`/teacher/${user.id}`)}>{user?.name}</a>
-                    <a style={{width: '40%'}}>{user.rating}</a>
-                    <a style={{width: '20%', display: 'flex', flexDirection: 'column'}}>
-                        {(isAdmin && user.id !== myUserId) &&<button style={{width: '100%'}} type='button' className='button red' onClick={() => {setIsDeleteModal(true); setSelectedUserId(user.id)}}>Удалить аккаунт</button>}
+                <div className='line' key={user.id}>
+                    <a className='textButton' style={{width: '40%'}} onClick={() => navigate(`/teacher/${user.id}`)}>
+                        {user?.name}
+                    </a>
+                    <a style={{width: '30%'}}>
+                        {user.score !== null ? `${user.score} / 5` : 'нет оценок'}
+                    </a>
+                    <a style={{width: '30%'}}>
+                        <span style={{color: '#008814'}}>+{user.upvotes}</span>
+                        {' / '}
+                        <span style={{color: '#b00202'}}>-{user.downvotes}</span>
                     </a>
                 </div>
             ))}

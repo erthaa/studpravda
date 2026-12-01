@@ -64,7 +64,7 @@ const Users = () => {
             <>
             <div className='line header'>
                 <a style={{width: '40%'}}>{'Логин'}</a>
-                <a style={{width: '40%'}}>{'Количество херни, которую он написал'}</a>
+                <a style={{width: '40%'}}>{'Количество ревью, которые он написал'}</a>
                 <a style={{width: '20%', display: 'flex', flexDirection: 'column'}}>
                     {'Действия'}
                 </a>

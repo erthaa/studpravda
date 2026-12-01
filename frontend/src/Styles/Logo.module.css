@@ -1,6 +1,6 @@
 .logoContainer {
-    width: 120px;
-    height: 40px;
+    width: 150px;
+
     display: flex;
     justify-content: center;
     align-items: center;
@@ -9,7 +9,7 @@
     left: 30px;
 }
 .logo {
-    width: 120px;
+    width: 150px;
 }
 .relativeLogo {
     position: relative !important;

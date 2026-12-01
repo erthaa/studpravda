@@ -35,7 +35,12 @@ const AddNewReview = () => {
 
     // Загружаем список преподавателей
     React.useEffect(() => {
-        axios.get('/api/teachers')
+        const token = localStorage.getItem('token');
+        axios.get('/api/get-teachers', {
+            headers: {
+                Authorization: `Bearer ${token}`,
+            }
+        })
             .then((response) => {
                 setTeachers(response.data);
             })
@@ -74,7 +79,7 @@ const AddNewReview = () => {
             }
         })
         .then(() => {
-            navigate(`/teacher/${teacherId}`); // поменяйте на нужный маршрут
+            navigate(`/reviews`); // поменяйте на нужный маршрут
         })
         .catch((error) => {
             console.error(error);

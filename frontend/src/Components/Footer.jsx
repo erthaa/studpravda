@@ -11,7 +11,7 @@ const Header = ({ formInfo }) => {
     <div className={styles.footer}>
         <div className={styles.footerInner}>
             <div className={styles.verticalBlock}>
-                <img className={styles.logo} src='/img/logo/logo-main-200px-black.png' alt='TaksaHouse' />
+                <img className={styles.logo} src='/img/logo/logo-main.png' alt='Студправда' />
             </div>
             <p>Проект Распопов И.С., Щепетов А.А., Семеняго С.С., Чечнев И.И.</p>
         </div>
