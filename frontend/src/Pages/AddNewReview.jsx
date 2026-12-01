@@ -79,7 +79,7 @@ const AddNewReview = () => {
             }
         })
         .then(() => {
-            navigate(`/reviews`); // поменяйте на нужный маршрут
+            navigate(`/`); // поменяйте на нужный маршрут
         })
         .catch((error) => {
             console.error(error);
