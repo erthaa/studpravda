@@ -1,0 +1,54 @@
+.header {
+    width: 100%;
+    border-bottom: 1px solid rgb(198, 198, 198);
+    top: 0;
+    left: 0;
+    background-color: rgba(255, 255, 255, 0.573);
+    z-index: 5;
+}
+.headerInner {
+    width: 100%;
+    max-width: 1000px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px;
+    box-sizing: border-box;
+    margin: 0 auto;
+}
+.logo {
+    width: fit-content;
+    width: 180px;
+    cursor: pointer;
+}
+.phoneNumberA {
+    text-decoration: none;
+    color: black;
+}
+
+.spanBtns {
+    display: flex;
+    justify-content: end;
+    align-items: center;
+}
+.spanBtns svg {
+    width: 30px;
+    cursor: pointer;
+}
+.button {
+    max-height: 40px;
+    font-size: 15px;
+    font-weight: 500;
+    background-color: inherit;
+    border: none;
+    border-bottom: 1px solid black;
+    margin: 0;
+    padding: 10px;
+    color: black;
+    cursor: pointer;
+    transition: all .5s ease-in-out;
+}
+.button:hover {
+    background-color: black;
+    color: white;
+}

@@ -1,0 +1,154 @@
+.underlining {
+  z-index: 11;
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: block; 
+  width: 100%;
+  height: 100%;
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  -moz-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  overflow-y: auto;
+}
+.lining {
+  max-width: 500px;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  margin: 20px auto;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px #e5e5e5;
+  background-color: #fff;
+}
+.liningheader {
+  width: 100%;
+  height: 70px;
+  border-bottom: 1px solid #e5e5e5;
+}
+.liningheader div {
+  height: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0px 20px;
+}
+.liningheader h1 {
+  font-size: 20px;
+}
+.liningmain {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 20px;
+  box-sizing: border-box;
+}
+.liningmain form{
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 320px;
+}
+.liningmain a {
+  color: #000000;
+  text-decoration: none;
+  cursor: default;
+  font-size: 16px;
+  margin: 5px 0px 0px 0px;
+}
+.liningmain .block-warning {
+  box-sizing: border-box;
+  padding: 10px 20px;
+  background-color: #ff9b9bea;
+  border-radius: .5em;
+  font-weight: 600;
+  color: #9f0a3c;
+  border: 1px solid #9f0a3c;
+}
+.liningmain .curs-point {
+  cursor: pointer;
+}
+.liningmain .or {
+  color: #5c5c5c;
+}
+.lining p {
+  text-align: center;
+}
+.lining-change {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.lining input[type="radio"] {
+  width: 30px;
+  height: 30px;
+  cursor: pointer;
+}
+
+.lining input::placeholder {
+  font-size: 16px;
+  text-align: center;
+}
+.lining input:focus {
+  outline: none;
+  border: 3px solid #0f7cae3a;
+}
+.lining textarea {
+  min-width: 100%;
+  min-height: 130px;
+  max-width: 100%;
+  max-height: 130px;
+  box-sizing: border-box;
+  resize: none;
+  border: 1px solid #ced4da;
+  border-radius: .5em;
+  margin: 10px 0;
+  font-size: 17px;
+  padding: 15px;
+}
+.lining textarea:focus {
+  outline: none;
+  border: 3px solid #0f7cae3a;
+  /* box-sizing: border-box; */
+}
+
+
+.message_warning {
+  margin: 5px 0;
+  font-weight: 500;
+  color: #0a469f !important;
+  font-size: 14px;
+  text-align: center;
+}
+.message_success {
+  margin: 5px 0;
+  font-weight: 500;
+  color: #37c535 !important;
+  font-size: 14px;
+  text-align: center;
+}
+.message_error {
+  margin: 5px 0;
+  font-weight: 500;
+  color: #9f0a3c !important;
+  font-size: 14px;
+  text-align: center;
+}
+
+
+/* Кнопка закрытия */
+.closeButton {
+  width: 28px;
+  height: 28px;
+  cursor: pointer;
+  transition: all .2s ease-in-out;
+  user-select: none;
+  background-color: inherit;
+  border: none;
+}
+.closeButton:hover {
+  opacity: 40%;
+}

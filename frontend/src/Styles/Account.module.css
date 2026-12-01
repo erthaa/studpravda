@@ -1,0 +1,185 @@
+.horizontalData {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    margin: 10px 0;
+    gap: 5px;
+    box-sizing: border-box;
+}
+
+.boxPanel {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border: 1px solid #e5e5e5;
+    border-radius: 4px;
+    padding: 15px 10px;
+    gap: 10px;
+    box-sizing: border-box;
+}
+.boxPanel a {
+    font-size: 14px;
+}
+.verticalData {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.verticalData h1 {
+    font-size: 18px;
+    margin-bottom: 6px;
+}
+
+
+.links {
+    width: 58%;
+    display: flex;
+    flex-direction: column;
+    margin: 10px 0;
+    border: 1px solid #e5e5e5;
+    margin-bottom: 10px;
+    padding: 10px;
+    box-sizing: border-box;
+}
+.links h1 {
+    font-size: 18px;
+    margin-bottom: 10px;
+}
+.links a {
+    font-size: 14px;
+    cursor: pointer;
+    padding: 10px 5px;
+    border-bottom: 1px solid #e5e5e5;
+}
+.links a:hover {
+    background-color: #f1f1f1;
+}
+
+.liningData {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    margin: 10px 0;
+    border: 1px solid #e5e5e5;
+    border-radius: 4px;
+    margin-bottom: 10px;
+    padding: 10px;
+    box-sizing: border-box;
+}
+.liningData h1 {
+    font-size: 22px;
+    margin-bottom: 10px;
+}
+.liningData h2 {
+    font-size: 18px;
+    margin-bottom: 10px;
+}
+.liningData a {
+    font-size: 14px;
+}
+
+
+.table {
+    margin: 10px 0;
+}
+.table a {
+    word-break: break-word;
+}
+.table svg {
+    width: 20px;
+    cursor: pointer;
+}
+.lineHeader {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    background-color: #e5e5e5;
+    border-radius: 4px;
+    margin-top: 10px;
+    box-sizing: border-box;
+}
+.lineHeader a {
+    padding: 10px;
+    box-sizing: border-box;
+    font-weight: 600;
+}
+.lineHeader a, .line a {
+    display: flex;
+    align-items: center;
+    padding: 5px;
+    box-sizing: border-box;
+}
+
+.line {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    border: 1px solid #e5e5e5;
+    box-sizing: border-box;
+    margin: 5px 0;
+    border-radius: 4px;
+}
+.line a svg {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+}
+.line a svg:hover {
+    opacity: .7;
+}
+
+
+.infoRoomPanel {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 10px 20px;
+    box-sizing: border-box;
+    margin: 10px 0;
+    box-shadow: 0 0 0 1px #e5e5e5;
+    border-radius: 4px;
+}
+.infoRoomPanel h2 {
+    font-size: 20px;
+    padding-bottom: 5px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #e5e5e5;
+}
+.infoRoomPanel h3 {
+    font-size: 18px;
+}
+
+
+@media (max-width: 600px) {
+    .horizontalData {
+        flex-direction: column;
+    }
+    .profile {
+        width: 100%;
+    }
+    .links {
+        width: 100%;
+    }
+
+    .lineHeader {
+        display: none;
+    }
+
+    .line {
+        flex-direction: column;
+    }
+    .line a {
+        width: 100% !important;
+        min-height: 30px !important;
+        border-bottom: 1px solid #e5e5e5;
+    }
+    .line a svg {
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+    }
+    .line a svg:hover {
+        opacity: .7;
+    }
+}
