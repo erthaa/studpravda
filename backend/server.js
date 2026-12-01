@@ -119,6 +119,19 @@ app.post('/api/registration', (req, res) => {
     });
 });
 
+const rateLimit = require('express-rate-limit');
+
+// Лимит считается по id пользователя, а не по IP: за одним IP может сидеть много людей.
+// Лимитер ставится ПОСЛЕ authenticateToken, чтобы был доступен req.user.
+const supportLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 час
+    max: 5,
+    keyGenerator: (req) => `user:${req.user.id}`,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'Слишком много обращений. Попробуйте позже' },
+});
+
 app.post('/api/login', (req, res) => {
     const {login, password} = req.body;
 
@@ -707,6 +720,95 @@ app.delete('/api/comments/:id', authenticateToken, requireAdmin, (req, res) => {
     });
 });
 
+app.put('/api/update-profile', authenticateToken, (req, res) => {
+    const userId = req.user.id;
+    const login = typeof req.body.login === 'string' ? req.body.login.trim() : '';
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+
+    if (!login) {
+        return res.status(400).json({ message: 'Введите логин' });
+    }
+    if (login.length > 50) {
+        return res.status(400).json({ message: 'Логин слишком длинный' });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 255) {
+        return res.status(400).json({ message: 'Некорректная электронная почта' });
+    }
+
+    db.query(
+        'SELECT id FROM users WHERE (login = ? OR email = ?) AND id <> ? LIMIT 1',
+        [login, email, userId],
+        (err, existing) => {
+            if (err) {
+                console.error(err);
+                return res.status(500).json({ message: 'Ошибка сервера' });
+            }
+            if (existing.length > 0) {
+                return res.status(409).json({ message: 'Логин или почта уже заняты' });
+            }
+
+            db.query('UPDATE users SET login = ?, email = ? WHERE id = ?', [login, email, userId], (err) => {
+                if (err) {
+                    if (err.code === 'ER_DUP_ENTRY') {
+                        return res.status(409).json({ message: 'Логин или почта уже заняты' });
+                    }
+                    console.error(err);
+                    return res.status(500).json({ message: 'Ошибка сервера' });
+                }
+                res.json({ login, email });
+            });
+        }
+    );
+});
+
+app.put('/api/change-password', authenticateToken, (req, res) => {
+    const userId = req.user.id;
+    const { old_password, new_password } = req.body;
+
+    if (typeof old_password !== 'string' || typeof new_password !== 'string' || !old_password) {
+        return res.status(400).json({ message: 'Заполните все поля' });
+    }
+    if (new_password.length < 8) {
+        return res.status(400).json({ message: 'Новый пароль должен быть не короче 8 символов' });
+    }
+    if (new_password.length > 72) {
+        return res.status(400).json({ message: 'Новый пароль слишком длинный' });
+    }
+    if (new_password === old_password) {
+        return res.status(400).json({ message: 'Новый пароль совпадает со старым' });
+    }
+
+    db.query('SELECT password FROM users WHERE id = ? LIMIT 1', [userId], async (err, result) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ message: 'Ошибка сервера' });
+        }
+        if (result.length === 0) {
+            return res.status(404).json({ message: 'Пользователь не найден' });
+        }
+
+        try {
+            const isValid = await bcrypt.compare(old_password, result[0].password);
+            if (!isValid) {
+                return res.status(403).json({ message: 'Неверный текущий пароль' });
+            }
+
+            const hash = await bcrypt.hash(new_password, 10);
+
+            db.query('UPDATE users SET password = ? WHERE id = ?', [hash, userId], (err) => {
+                if (err) {
+                    console.error(err);
+                    return res.status(500).json({ message: 'Ошибка сервера' });
+                }
+                res.json({ message: 'Пароль изменён' });
+            });
+        } catch (e) {
+            console.error(e);
+            res.status(500).json({ message: 'Ошибка сервера' });
+        }
+    });
+});
+
 app.get('/api/get-teacher-by-id', (req, res) => {
     const teacherId = Number(req.query.teacher_id);
 
@@ -796,6 +898,135 @@ app.get('/api/get-reviews-by-teacher', optionalAuth, (req, res) => {
             return res.status(500).json({ message: 'Ошибка сервера' });
         }
         res.json(result);
+    });
+});
+
+app.post('/api/support', authenticateToken, supportLimiter, (req, res) => {
+    const userId = req.user.id;
+    const subject = typeof req.body.subject === 'string' ? req.body.subject.trim().replace(/\s+/g, ' ') : '';
+    const message = typeof req.body.message === 'string' ? req.body.message.trim() : '';
+
+    if (!subject) {
+        return res.status(400).json({ message: 'Укажите тему обращения' });
+    }
+    if (subject.length > 150) {
+        return res.status(400).json({ message: 'Тема слишком длинная' });
+    }
+    if (!message) {
+        return res.status(400).json({ message: 'Опишите вашу проблему' });
+    }
+    if (message.length > 3000) {
+        return res.status(400).json({ message: 'Сообщение слишком длинное' });
+    }
+
+    const checkQuery = `
+        SELECT
+            COALESCE(SUM(status <> 'closed'), 0) AS open_count,
+            COALESCE(SUM(message = ? AND created_at > NOW() - INTERVAL 1 DAY), 0) AS duplicates
+        FROM support_tickets
+        WHERE user_id = ?`;
+
+    db.query(checkQuery, [message, userId], (err, result) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ message: 'Ошибка сервера' });
+        }
+
+        if (Number(result[0].open_count) >= 3) {
+            return res.status(429).json({ message: 'У вас уже есть 3 незакрытых обращения. Дождитесь ответа' });
+        }
+        if (Number(result[0].duplicates) > 0) {
+            return res.status(409).json({ message: 'Такое обращение вы уже отправляли' });
+        }
+
+        db.query(
+            'INSERT INTO support_tickets (user_id, subject, message) VALUES (?, ?, ?)',
+            [userId, subject, message],
+            (err, insertResult) => {
+                if (err) {
+                    console.error(err);
+                    return res.status(500).json({ message: 'Ошибка сервера' });
+                }
+                res.status(201).json({ id: insertResult.insertId });
+            }
+        );
+    });
+});
+
+app.get('/api/get-my-tickets', authenticateToken, (req, res) => {
+    const query = `
+        SELECT
+            id,
+            subject,
+            message,
+            status,
+            DATE_FORMAT(created_at, '%d.%m.%Y %H:%i') AS formatted_created_at
+        FROM support_tickets
+        WHERE user_id = ?
+        ORDER BY created_at DESC`;
+
+    db.query(query, [req.user.id], (err, result) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ message: 'Ошибка сервера' });
+        }
+        res.json(result);
+    });
+});
+
+const TICKET_STATUSES = ['open', 'in_progress', 'closed'];
+
+app.get('/api/get-tickets', authenticateToken, requireAdmin, (req, res) => {
+    const status = req.query.status;
+
+    if (status !== undefined && !TICKET_STATUSES.includes(status)) {
+        return res.status(400).json({ message: 'Некорректный статус' });
+    }
+
+    const query = `
+        SELECT
+            t.id,
+            t.subject,
+            t.message,
+            t.status,
+            t.user_id,
+            u.login AS user_login,
+            u.email AS user_email,
+            DATE_FORMAT(t.created_at, '%d.%m.%Y %H:%i') AS formatted_created_at
+        FROM support_tickets t
+        LEFT JOIN users u ON u.id = t.user_id
+        ${status ? 'WHERE t.status = ?' : ''}
+        ORDER BY FIELD(t.status, 'open', 'in_progress', 'closed'), t.created_at DESC`;
+
+    db.query(query, status ? [status] : [], (err, result) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ message: 'Ошибка сервера' });
+        }
+        res.json(result);
+    });
+});
+
+app.put('/api/tickets/:id/status', authenticateToken, requireAdmin, (req, res) => {
+    const ticketId = Number(req.params.id);
+    const status = req.body.status;
+
+    if (!Number.isInteger(ticketId) || ticketId <= 0) {
+        return res.status(400).json({ message: 'Некорректный id обращения' });
+    }
+    if (!TICKET_STATUSES.includes(status)) {
+        return res.status(400).json({ message: 'Некорректный статус' });
+    }
+
+    db.query('UPDATE support_tickets SET status = ? WHERE id = ?', [status, ticketId], (err, result) => {
+        if (err) {
+            console.error(err);
+            return res.status(500).json({ message: 'Ошибка сервера' });
+        }
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ message: 'Обращение не найдено' });
+        }
+        res.json({ message: 'Статус обновлён' });
     });
 });
 

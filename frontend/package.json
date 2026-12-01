@@ -1,6 +1,6 @@
 {
-  "name": "hotelflow",
-  "version": "0.1.0",
+  "name": "studpravda",
+  "version": "1.0.1",
   "private": true,
   "dependencies": {
     "@react-input/mask": "^2.0.4",

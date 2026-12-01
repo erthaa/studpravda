@@ -13,7 +13,12 @@ const Header = ({ formInfo }) => {
             <div className={styles.verticalBlock}>
                 <img className={styles.logo} src='/img/logo/logo-main.png' alt='Студправда' />
             </div>
-            <p>Проект Распопов И.С., Щепетов А.А., Семеняго С.С., Чечнев И.И.</p>
+            <div
+              style={{display: 'flex', flexDirection: 'column', alignItems: 'end', gap: '10px'}}
+            >
+              <a href="/support" className='button'>Отправить обращение в поддержку</a>
+              <p>Проект Распопов И.С., Щепетов А.А., Семеняго С.С., Чечнев И.И.</p>
+            </div>
         </div>
     </div>
   </>

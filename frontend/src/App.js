@@ -28,6 +28,8 @@ import PrivateRoute from './Components/PrivateRoute';
 import PublicRoute from './Components/PublicRoute';
 import { HFWrapper } from './Components/HFWrapper';
 import RouteTitleUpdater from './Components/RouteTitleUpdater';
+import Support from './Pages/Support';
+import AdminTickets from './Pages/AdminTickets';
 
 function App() {
   return (
@@ -46,6 +48,8 @@ function App() {
                 <Route path="/teacher/:id" element={<PrivateRoute><TeacherPage /></PrivateRoute>} />
                 <Route path="/add-new-teacher" element={<PrivateRoute><AddNewTeacher /></PrivateRoute>} />
                 <Route path="/fields" element={<PrivateRoute><Fields /></PrivateRoute>} />
+                <Route path="/support" element={<PrivateRoute><Support /></PrivateRoute>} />
+                <Route path="/admin-tickets" element={<PrivateRoute><AdminTickets /></PrivateRoute>} />
                 <Route path="/auth/login" element={<PublicRoute><Login /></PublicRoute>} />
                 <Route path="/auth/registration" element={<PublicRoute><Registration /></PublicRoute>} />
                 <Route path="/auth/logout" element={<Logout />} />
